@@ -1,0 +1,360 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'bot.py', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.env.example b/.env.example
+index b282c31..c7ca8fd 100644
+--- a/.env.example
++++ b/.env.example
+@@ -3,6 +3,7 @@ ADMIN_ID=YOUR_ADMIN_TELEGRAM_ID
+ ADMIN_GROUP_ID=0
+ SUPPORT_USERNAME=@INFXTEAM
+ APP_URL=https://YOUR_FADEHOST_APP_URL
++AVIATOR_HELPER_PUBLIC_URL=https://YOUR_VERCEL_APP_URL
+ YOOMONEY_WALLET=YOUR_YOOMONEY_WALLET
+ YOOMONEY_NOTIFICATION_SECRET=SET_IN_HOST_ENVIRONMENT
+ ACCESS_KEY=SET_IN_HOST_ENVIRONMENT
+diff --git a/README.md b/README.md
+index e258f05..e8f9028 100644
+--- a/README.md
++++ b/README.md
+@@ -66,3 +66,11 @@ python bot.py
+ - AVIATOR проводит раунды на сервере: ставки списываются с PTS, коэффициент краша фиксируется до раунда, а выигрыш зачисляется только при успешном выводе до краша.
+ 
+ Keep `.env` and all live credentials out of GitHub. Set `BOT_TOKEN`, `APP_URL`, `ACCESS_KEY`, and YooMoney secrets in FadeHost environment variables.
++
++## Aviator Helper на Vercel
++
++- Папка `aviator-helper` — самостоятельный сайт. В Vercel задайте её как **Root Directory** и укажите `BOT_API_URL` — публичный базовый адрес приложения бота на FadeHost, совпадающий с `APP_URL` и без `/app`.
++- После публикации добавьте в FadeHost `AVIATOR_HELPER_PUBLIC_URL` со своим адресом `https://…vercel.app`. Он используется только для возврата после оплаты; кнопки открытия сайта в боте нет.
++- В BotFather привяжите домен Vercel к Telegram Login Widget. Пользователь открывает сайт по адресу, входит через Telegram и получает проверку лицензии.
++- Цена — 999 ₽ разово за постоянный доступ. После YooMoney уведомления администратор подтверждает оплату в панели бота; тогда сайт автоматически открывается при следующей проверке. Аккаунт владельца (ID из `DEVELOPER_IDS`) получает доступ бесплатно.
++- Помощник показывает вероятность краша до выбранной отметки и отправляет вывод по нажатию. Он не раскрывает будущий краш и не управляет ставкой автоматически.
+diff --git a/bot.py b/bot.py
+index 0676bb8..3201510 100644
+--- a/bot.py
++++ b/bot.py
+@@ -97,6 +97,8 @@ YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "").strip()
+ YOOMONEY_NOTIFICATION_SECRET = os.getenv("YOOMONEY_NOTIFICATION_SECRET", "").strip()
+ ACCESS_KEY = os.getenv("ACCESS_KEY", "").strip()
+ APP_URL = os.getenv("APP_URL", "").rstrip("/")
++AVIATOR_HELPER_PRICE = 999
++AVIATOR_HELPER_PUBLIC_URL = os.getenv("AVIATOR_HELPER_PUBLIC_URL", "").rstrip("/")
+ PURCHASE_BONUS = 10
+ REFERRAL_BONUS = 30
+ PTS_PER_RUBLE = max(1, int(os.getenv("PTS_PER_RUBLE", "500")))
+@@ -433,6 +435,19 @@ def init_db():
+         """)
+         db.execute("CREATE INDEX IF NOT EXISTS idx_skin_export_user ON skin_export_tokens(user_id, inventory_id, expires_at)")
+ 
++        db.execute("""
++            CREATE TABLE IF NOT EXISTS aviator_helper_licenses (
++                user_id INTEGER PRIMARY KEY,
++                order_id INTEGER NOT NULL UNIQUE,
++                granted_at TEXT NOT NULL
++            )
++        """)
++        db.execute("""
++            INSERT OR IGNORE INTO aviator_helper_licenses (user_id, order_id, granted_at)
++            SELECT user_id, id, COALESCE(delivered_at, created_at, CURRENT_TIMESTAMP)
++            FROM orders
++            WHERE product_key = 'aviator_helper' AND status IN ('paid', 'delivered')
++        """)
+         db.execute("""
+             CREATE TABLE IF NOT EXISTS aviator_rounds (
+                 round_id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'waiting',
+@@ -1048,14 +1063,15 @@ def back_keyboard():
+ 
+ 
+ def admin_order_keyboard(order_id):
+-    return InlineKeyboardMarkup(inline_keyboard=[
+-        [
+-            InlineKeyboardButton(
+-                text="✅ Подтвердить оплату",
+-                callback_data=f"paid:{order_id}"
+-            )
+-        ],
+-        [
++    order = get_order(order_id)
++    rows = [[
++        InlineKeyboardButton(
++            text="✅ Подтвердить оплату",
++            callback_data=f"paid:{order_id}"
++        )
++    ]]
++    if not order or order["product_key"] != "aviator_helper":
++        rows.append([
+             InlineKeyboardButton(
+                 text="📦 Выдача",
+                 callback_data=f"deliver:{order_id}"
+@@ -1064,15 +1080,21 @@ def admin_order_keyboard(order_id):
+                 text="🚫 Бан",
+                 callback_data=f"ban:{order_id}"
+             )
+-        ],
+-        [
++        ])
++    else:
++        rows.append([
+             InlineKeyboardButton(
+-                text="💬 Ответить",
+-                callback_data=f"reply:{order_id}"
++                text="🚫 Бан",
++                callback_data=f"ban:{order_id}"
+             )
+-        ]
++        ])
++    rows.append([
++        InlineKeyboardButton(
++            text="💬 Ответить",
++            callback_data=f"reply:{order_id}"
++        )
+     ])
+-
++    return InlineKeyboardMarkup(inline_keyboard=rows)
+ 
+ # ==================================================
+ # ТЕКСТЫ
+@@ -1601,6 +1623,17 @@ def mark_order_paid(order_id):
+         if not changed:
+             return None
+ 
++        if order["product_key"] == "aviator_helper":
++            db.execute(
++                "INSERT OR IGNORE INTO aviator_helper_licenses (user_id, order_id, granted_at) VALUES (?, ?, ?)",
++                (order["user_id"], order_id, now)
++            )
++            return {
++                "user_id": order["user_id"],
++                "referrer_id": None,
++                "order_id": order_id,
++                "helper_access": True,
++            }
+         db.execute("""
+             INSERT OR IGNORE INTO purchase_rewards
+             (order_id, user_id, reward, created_at)
+@@ -1641,6 +1674,15 @@ def mark_order_paid(order_id):
+ async def notify_paid(bot, result):
+     if not result:
+         return
++    if result.get("helper_access"):
++        try:
++            await bot.send_message(
++                result["user_id"],
++                "✅ Оплата подтверждена. Доступ активирован."
++            )
++        except Exception:
++            logging.exception("Не удалось сообщить об открытии Aviator Helper")
++        return
+     try:
+         await bot.send_message(
+             result["user_id"],
+@@ -1708,7 +1750,7 @@ async def payment_link_page(request):
+         "sum": str(int(order["price"])),
+         "label": "INFX-" + str(order_id),
+         "targets": "INFX TEAM order #" + str(order_id),
+-        "successURL": APP_URL + "/payment/return"
++        "successURL": (AVIATOR_HELPER_PUBLIC_URL + "/?payment=return") if order["product_key"] == "aviator_helper" and AVIATOR_HELPER_PUBLIC_URL else APP_URL + "/payment/return"
+     }
+     inputs = "\n".join(
+         '<input type="hidden" name="' + html.escape(key, quote=True) +
+@@ -2119,6 +2161,165 @@ def miniapp_auth(request):
+     return tg_user, row
+ 
+ 
++def telegram_login_auth(request):
++    raw = request.headers.get("X-Telegram-Login-Data", "")
++    if not raw or len(raw) > 8192 or not BOT_TOKEN:
++        raise web.HTTPUnauthorized(text="Войдите через Telegram, чтобы продолжить.")
++    try:
++        payload = json.loads(raw)
++        if not isinstance(payload, dict):
++            raise ValueError("payload")
++        supplied_hash = str(payload.pop("hash", ""))
++        auth_date = int(payload.get("auth_date", 0))
++        now = int(time.time())
++        if not supplied_hash or auth_date <= 0 or now - auth_date > 900 or auth_date > now + 60:
++            raise ValueError("expired")
++        check_data = {str(key): str(value) for key, value in payload.items()}
++        check_string = "\n".join(key + "=" + check_data[key] for key in sorted(check_data))
++        secret_key = hashlib.sha256(BOT_TOKEN.encode("utf-8")).digest()
++        expected_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
++        if not hmac.compare_digest(expected_hash, supplied_hash):
++            raise ValueError("signature")
++        user_id = int(payload["id"])
++        tg_user = {
++            "id": user_id,
++            "first_name": str(payload.get("first_name", "")),
++            "last_name": str(payload.get("last_name", "")),
++            "username": str(payload.get("username", "")),
++            "photo_url": str(payload.get("photo_url", "")),
++        }
++    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
++        raise web.HTTPUnauthorized(text="Не удалось проверить вход через Telegram.")
++
++    if is_banned(user_id):
++        raise web.HTTPForbidden(text="Доступ к игре ограничен.")
++    with get_db() as db:
++        db.execute(
++            "INSERT OR IGNORE INTO users (user_id, username, points, joined_at) VALUES (?, ?, 0, ?)",
++            (user_id, tg_user["username"], datetime.now().strftime("%d.%m.%Y %H:%M"))
++        )
++        db.execute("UPDATE users SET username = ? WHERE user_id = ?", (tg_user["username"], user_id))
++        user = db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
++    return tg_user, user
++
++
++def has_aviator_helper_access(user_id):
++    if is_developer(user_id):
++        return True
++    with get_db() as db:
++        return db.execute(
++            "SELECT 1 FROM aviator_helper_licenses WHERE user_id = ?",
++            (user_id,)
++        ).fetchone() is not None
++
++
++def require_aviator_helper_access(request):
++    tg_user, user = telegram_login_auth(request)
++    if not has_aviator_helper_access(int(tg_user["id"])):
++        raise web.HTTPForbidden(text="Для помощника нужен разовый доступ за 999 ₽.")
++    return tg_user, user
++
++
++async def aviator_helper_config(request):
++    return web.json_response({"bot_username": request.app.get("bot_username", "")})
++
++
++async def aviator_helper_access(request):
++    try:
++        tg_user, _user = telegram_login_auth(request)
++        user_id = int(tg_user["id"])
++        has_access = has_aviator_helper_access(user_id)
++        with get_db() as db:
++            order = db.execute(
++                "SELECT id, status FROM orders WHERE user_id = ? AND product_key = 'aviator_helper' "
++                "ORDER BY id DESC LIMIT 1",
++                (user_id,)
++            ).fetchone()
++        return web.json_response({
++            "authenticated": True,
++            "has_access": has_access,
++            "owner": is_developer(user_id),
++            "price": AVIATOR_HELPER_PRICE,
++            "order_id": int(order["id"]) if order else None,
++            "order_status": str(order["status"]) if order else None,
++        })
++    except web.HTTPException as exc:
++        return web.json_response({"error": exc.text}, status=exc.status)
++    except Exception:
++        logging.exception("Aviator Helper access check error")
++        return web.json_response({"error": "Не удалось проверить доступ."}, status=500)
++
++
++async def aviator_helper_access_order(request):
++    try:
++        tg_user, _user = telegram_login_auth(request)
++        user_id = int(tg_user["id"])
++        if has_aviator_helper_access(user_id):
++            return web.json_response({"has_access": True, "owner": is_developer(user_id)})
++        try:
++            data = await request.json()
++        except (json.JSONDecodeError, TypeError):
++            return web.json_response({"error": "Выберите способ оплаты."}, status=400)
++        method = str(data.get("method", "")) if isinstance(data, dict) else ""
++        if method not in ("card", "wallet"):
++            return web.json_response({"error": "Выберите оплату картой или через ЮMoney."}, status=400)
++        if not APP_URL or not YOOMONEY_WALLET:
++            return web.json_response({"error": "Оплата временно не настроена."}, status=503)
++
++        now = int(time.time())
++        order_id = None
++        order_status = "awaiting_payment"
++        with get_db() as db:
++            db.execute("BEGIN IMMEDIATE")
++            pending = db.execute(
++                "SELECT id, status FROM orders WHERE user_id = ? AND product_key = 'aviator_helper' "
++                "AND status IN ('awaiting_payment', 'awaiting_receipt', 'pending_review') "
++                "ORDER BY id DESC LIMIT 1",
++                (user_id,)
++            ).fetchone()
++            if pending and pending["status"] != "awaiting_payment":
++                return web.json_response({
++                    "order_id": int(pending["id"]),
++                    "order_status": str(pending["status"]),
++                    "message": "Платёж ожидает проверки. Доступ откроется после подтверждения."
++                })
++            if pending:
++                order_id = int(pending["id"])
++            else:
++                cursor = db.execute(
++                    "INSERT INTO orders (user_id, username, product_key, product_name, price, original_price, "
++                    "points_spent, points_discount_rub, payment_method, payment_link_created_at, status, created_at) "
++                    "VALUES (?, ?, 'aviator_helper', 'Aviator Helper · постоянный доступ', ?, ?, 0, 0, ?, ?, 'awaiting_payment', ?)",
++                    (
++                        user_id,
++                        tg_user.get("username", ""),
++                        AVIATOR_HELPER_PRICE,
++                        AVIATOR_HELPER_PRICE,
++                        method,
++                        now,
++                        datetime.now().strftime("%d.%m.%Y %H:%M"),
++                    )
++                )
++                order_id = int(cursor.lastrowid)
++            db.execute(
++                "UPDATE orders SET payment_method = ?, payment_link_created_at = ? "
++                "WHERE id = ? AND user_id = ? AND status = 'awaiting_payment'",
++                (method, now, order_id, user_id)
++            )
++
++        payment_url = APP_URL + "/pay/" + str(order_id) + "/" + method
++        return web.json_response({
++            "order_id": order_id,
++            "order_status": order_status,
++            "payment_url": payment_url,
++            "price": AVIATOR_HELPER_PRICE,
++        })
++    except web.HTTPException as exc:
++        return web.json_response({"error": exc.text}, status=exc.status)
++    except Exception:
++        logging.exception("Aviator Helper order creation error")
++        return web.json_response({"error": "Не удалось создать заказ."}, status=500)
++
+ async def miniapp_page(request):
+     response = web.FileResponse(BASE_DIR / "miniapp" / "index.html")
+     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+@@ -2755,7 +2956,10 @@ def aviator_current_multiplier(round_row, now):
+ 
+ async def miniapp_aviator_state(request):
+     try:
+-        tg_user, user = miniapp_auth(request)
++        if request.path == "/api/aviator/helper/state":
++            tg_user, user = require_aviator_helper_access(request)
++        else:
++            tg_user, user = miniapp_auth(request)
+         user_id = int(tg_user["id"])
+         with get_db() as db:
+             now = time.time()
+@@ -2874,7 +3078,10 @@ async def miniapp_aviator_bet(request):
+ 
+ async def miniapp_aviator_cashout(request):
+     try:
+-        tg_user, user = miniapp_auth(request)
++        if request.path == "/api/aviator/helper/cashout":
++            tg_user, user = require_aviator_helper_access(request)
++        else:
++            tg_user, user = miniapp_auth(request)
+         user_id = int(tg_user["id"])
+         with get_db() as db:
+             db.execute("BEGIN IMMEDIATE")
+@@ -2940,6 +3147,11 @@ async def start_web_server(bot):
+     app.router.add_get("/api/aviator/state", miniapp_aviator_state)
+     app.router.add_post("/api/aviator/bet", miniapp_aviator_bet)
+     app.router.add_post("/api/aviator/cashout", miniapp_aviator_cashout)
++    app.router.add_get("/api/aviator/helper/config", aviator_helper_config)
++    app.router.add_get("/api/aviator/helper/access", aviator_helper_access)
++    app.router.add_post("/api/aviator/helper/order", aviator_helper_access_order)
++    app.router.add_get("/api/aviator/helper/state", miniapp_aviator_state)
++    app.router.add_post("/api/aviator/helper/cashout", miniapp_aviator_cashout)
+     app.router.add_get("/pay/{order_id}/{method}", payment_link_page)
+     app.router.add_post("/yoomoney/webhook", yoomoney_webhook)
+     app.router.add_get("/payment/return", payment_return)

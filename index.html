@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101018">
+  <meta name="color-scheme" content="dark">
+  <title>Aviator Helper</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101018;--panel:#1a1a25;--line:#343444;--text:#f5f5fa;--muted:#a3a3b4;--red:#ff596d;--gold:#ffc86a;--green:#68e0a4;--radius:20px}
+    *{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:radial-gradient(100% 55% at 50% -10%,#552438 0%,#1a1420 38%,#101018 75%);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}button,input{font:inherit}button{color:inherit}.wrap{width:min(720px,100%);margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.08em;font-size:13px}.brand-mark{width:34px;height:34px;border-radius:12px;background:linear-gradient(145deg,#ff6077,#a52447);display:grid;place-items:center;box-shadow:0 7px 22px #ff3c6633;font-size:17px}.connection{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;background:#666;box-shadow:0 0 0 4px #ffffff0b}.dot.on{background:var(--green);box-shadow:0 0 0 4px #68e0a41a}.dot.wait{background:var(--gold)}
+    .gate-card,.hero,.card{border:1px solid #ffffff18;border-radius:24px;padding:20px;background:linear-gradient(145deg,#24202c,#191923);box-shadow:0 14px 42px #0004}.gate-card{max-width:500px;margin:10vh auto 0;text-align:center;padding:26px}.gate-icon{font-size:40px;margin:3px 0 14px}.gate-card h1{font-size:23px;margin:0 0 9px}.gate-card p{font-size:12px;color:var(--muted);line-height:1.5;margin:0 auto 17px;max-width:360px}.widget{display:flex;justify-content:center;min-height:48px;margin:14px auto}.gate-status{font-size:11px;color:var(--muted);margin:12px 0;min-height:16px}.pay-card{border:1px solid #4b3c42;background:#211b23;border-radius:16px;padding:16px;margin-top:14px;text-align:left}.price{font-size:26px;font-weight:950;color:#ffd38a}.price-sub{font-size:10px;color:var(--muted);margin-top:3px}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.primary,.secondary,.plain{border:0;border-radius:12px;padding:12px 10px;font-size:11px;font-weight:900;cursor:pointer}.primary{background:linear-gradient(100deg,#ff6277,#df3659);box-shadow:0 7px 18px #e6385935}.secondary{background:#302a34;border:1px solid #554651}.plain{background:transparent;color:#ccc;border:1px solid #484853;width:100%;margin-top:9px}.primary:disabled,.secondary:disabled{opacity:.5;cursor:default}.pay-note{font-size:10px!important;margin:12px 0 0!important;max-width:none!important}.account{font-size:10px;color:#ddd;margin-bottom:8px}.hidden{display:none!important}
+    .hero{border-color:#ffffff18;border-radius:26px;padding:20px 20px 22px;background:linear-gradient(145deg,#321e2b,#1d1b28 55%,#171722);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-60px;top:-85px;background:#fb53651c;filter:blur(2px)}.eyebrow{font-size:10px;letter-spacing:.14em;color:#c9b2bf;font-weight:800}.hero-status{margin-top:10px;color:#f4d8df;font-size:13px;font-weight:700;min-height:19px}.multiplier{font-size:clamp(52px,15vw,82px);font-weight:950;line-height:1;letter-spacing:-.06em;margin:10px 0 8px;text-shadow:0 4px 22px #fa476b35}.multiplier.live{color:#ff687c}.round-line{font-size:11px;color:#c3b4bf}.small-sep{opacity:.5;padding:0 6px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.card{min-width:0;border-color:var(--line);border-radius:var(--radius);padding:17px;background:linear-gradient(150deg,#20202c,#191923);box-shadow:0 10px 30px #0002}.card.full{grid-column:1/-1}.card h2{font-size:14px;margin:0 0 14px}.muted{color:var(--muted)}.target-row{display:flex;align-items:center;gap:8px}.target-input{min-width:0;flex:1;background:#101018;border:1px solid #444454;border-radius:13px;color:var(--text);padding:12px 13px;font-size:20px;font-weight:850;outline:none}.target-input:focus{border-color:#ff687c;box-shadow:0 0 0 3px #ff687c20}.x-label{font-size:15px;font-weight:850;color:#d9a9b7}.presets{display:flex;gap:7px;margin-top:10px}.preset{border:1px solid #41414f;background:#282834;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}.preset.active{border-color:#ff667a;color:#ff9aa8;background:#42202d}.hint{font-size:10px;line-height:1.45;color:var(--muted);margin:10px 0 0}.risk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}.risk-number{font-size:30px;font-weight:950;letter-spacing:-.04em}.risk-label{font-size:10px;font-weight:850;letter-spacing:.08em;color:var(--gold);text-align:right}.meter{height:9px;background:#101018;border-radius:99px;overflow:hidden;margin:12px 0 9px;border:1px solid #ffffff0a}.meter-fill{height:100%;width:0;background:linear-gradient(90deg,#65d79b,#ffc75f,#ff586d);border-radius:99px;transition:width .25s ease}.risk-caption{font-size:10px;line-height:1.45;color:var(--muted);min-height:30px}.estimate{font-size:9px;color:#777789;margin-top:10px}.bet-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:9px 0;border-top:1px solid #ffffff10}.bet-row:first-of-type{border-top:0;padding-top:0}.bet-row b{font-size:12px;text-align:right}.cashout{border:0;border-radius:13px;width:100%;margin-top:12px;padding:13px 12px;background:linear-gradient(105deg,#ff6277,#df3659);font-size:12px;font-weight:950;letter-spacing:.04em;box-shadow:0 8px 20px #e6385935;cursor:pointer}.cashout:disabled{background:#343440;color:#777785;box-shadow:none;cursor:default}.cashout-note{font-size:10px;line-height:1.45;color:var(--muted);margin:9px 0 0}.signal{display:none;margin-top:11px;padding:10px 11px;border-radius:12px;background:#42242c;border:1px solid #a64459;color:#ffc2cc;font-size:11px;font-weight:800;line-height:1.4}.signal.show{display:block}.stat{border:1px solid var(--line);border-radius:15px;padding:13px;background:#191922}.stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.stat-value{font-size:17px;font-weight:900;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:7px 9px;border-radius:9px;background:#292936;border:1px solid #3a3a48;font-size:10px;font-weight:850}.chip.low{color:#ff7d8d}.chip.mid{color:#ffc96d}.chip.high{color:#73dfaa}.info{font-size:10px;color:var(--muted);line-height:1.55;margin:0}.info strong{color:#dddde7}.footer{text-align:center;color:#777787;font-size:9px;line-height:1.5;padding:16px 8px 2px}.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#282832;border:1px solid #555563;color:white;padding:11px 15px;border-radius:13px;font-size:12px;max-width:calc(100vw - 30px);transition:all .2s;z-index:10;box-shadow:0 8px 24px #0008}.toast.show{opacity:1;transform:translate(-50%,0)}.loading{color:var(--muted);font-size:12px;padding:8px 0}.error{color:#ff9daa}
+    @media(max-width:520px){body{padding-left:12px;padding-right:12px}.layout{gap:9px}.card{padding:14px;border-radius:17px}.hero{padding:18px 17px}.card h2{font-size:13px}.stat{padding:11px}.stat-value{font-size:15px}.preset{padding:8px}.gate-card{margin-top:5vh;padding:22px 17px}}@media(max-width:350px){.layout{grid-template-columns:1fr}.card.full{grid-column:auto}}
+  </style>
+</head>
+<body>
+  <main class="wrap" id="gate">
+    <section class="gate-card">
+      <div class="brand" style="justify-content:center"><span class="brand-mark">✈</span><span>AVIATOR <span style="color:#ff7185">HELPER</span></span></div>
+      <div class="gate-icon">🔐</div>
+      <h1>Вход и доступ</h1>
+      <p>Войди через Telegram, чтобы проверить доступ. Разовый доступ стоит 999 ₽. Для владельца сайта он бесплатный.</p>
+      <div class="widget" id="loginWidget"></div>
+      <div class="gate-status" id="gateStatus">Подключаем вход через Telegram…</div>
+      <section class="pay-card hidden" id="payCard">
+        <div class="price">999 ₽</div>
+        <div class="price-sub">Один платёж · постоянный доступ</div>
+        <div class="account" id="accountName"></div>
+        <div class="pay-buttons">
+          <button class="primary" id="payCardButton">Оплатить картой</button>
+          <button class="secondary" id="payWalletButton">Оплатить через ЮMoney</button>
+        </div>
+        <button class="plain" id="checkAccessButton">Проверить доступ</button>
+        <button class="plain" id="changeAccountButton">Войти другим аккаунтом</button>
+        <p class="pay-note" id="paymentStatus">После оплаты доступ откроется, когда платёж подтвердит администратор.</p>
+      </section>
+    </section>
+  </main>
+
+  <main class="wrap hidden" id="appScreen">
+    <header class="top">
+      <div class="brand"><span class="brand-mark">✈</span><span>AVIATOR <span style="color:#ff7185">HELPER</span></span></div>
+      <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Подключаемся</span></div>
+    </header>
+    <section class="hero" aria-live="polite">
+      <div class="eyebrow">ТЕКУЩИЙ РАУНД · INFX TEAM</div>
+      <div class="hero-status" id="roundStatus">Загружаем состояние игры…</div>
+      <div class="multiplier" id="multiplier">—</div>
+      <div class="round-line">Раунд <span class="small-sep">·</span><span id="roundId">—</span></div>
+    </section>
+    <div class="layout">
+      <section class="card">
+        <h2>Порог вывода</h2>
+        <div class="target-row"><input class="target-input" id="target" type="number" min="1.01" max="1000" step="0.01" value="1.50" inputmode="decimal" aria-label="Целевой коэффициент"><span class="x-label">x</span></div>
+        <div class="presets"><button class="preset" data-target="1.30">1.30x</button><button class="preset active" data-target="1.50">1.50x</button><button class="preset" data-target="2.00">2.00x</button></div>
+        <p class="hint">Выбери коэффициент, на котором планируешь забрать ставку.</p>
+      </section>
+      <section class="card">
+        <h2>Риск до цели</h2>
+        <div class="risk-head"><div class="risk-number" id="riskPercent">—%</div><div class="risk-label" id="riskLabel">Ожидаем данные</div></div>
+        <div class="meter"><div class="meter-fill" id="riskBar"></div></div>
+        <div class="risk-caption" id="riskCaption">Появится после синхронизации с раундом.</div>
+        <div class="estimate">Оценка по формуле генерации раундов.</div>
+      </section>
+      <section class="card full">
+        <h2>Твоя ставка</h2>
+        <div class="bet-row"><span class="muted">Состояние</span><b id="betStatus">Нет активной ставки</b></div>
+        <div class="bet-row"><span class="muted">Сумма</span><b id="betAmount">—</b></div>
+        <div class="bet-row"><span class="muted">Возможный вывод на цели</span><b id="targetPayout">—</b></div>
+        <button class="cashout" id="cashout" disabled>ЗАБРАТЬ ВЫИГРЫШ СЕЙЧАС</button>
+        <div class="signal" id="signal">Целевой коэффициент достигнут. Можно забрать ставку сейчас.</div>
+        <p class="cashout-note" id="cashoutNote">Кнопка вывода активна, когда у тебя есть ставка в текущем раунде.</p>
+      </section>
+      <section class="stat"><div class="stat-label">Баланс</div><div class="stat-value" id="balance">— PTS</div></section>
+      <section class="stat"><div class="stat-label">Игроки в раунде</div><div class="stat-value" id="players">—</div></section>
+      <section class="card full"><h2>Последние раунды</h2><div class="history" id="history"><span class="loading">История загрузится вместе с раундом.</span></div></section>
+      <section class="card full"><p class="info"><strong>Как читать оценку.</strong> Она показывает вероятность краша до выбранной отметки по правилам генерации раундов. Это оценка риска, а не точное предсказание: каждый краш выбирается случайно. Помощник не делает ставки и не выводит их автоматически; кнопка отправляет выбранный тобой вывод в бот.</p></section>
+    </div>
+    <footer class="footer">Доступ активирован для аккаунта Telegram. Данные раунда обновляются автоматически.</footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function(){
+      "use strict";
+      const AUTH_KEY="aviatorHelperLogin";
+      const el=(id)=>document.getElementById(id);
+      const state={auth:null,data:null,busy:false,loading:false,timer:null,lastSignalRound:"",toastTimer:null};
+      try{state.auth=JSON.parse(sessionStorage.getItem(AUTH_KEY)||"null");}catch(_e){state.auth=null;}
+      const fmt=(n)=>Number(n||0).toLocaleString("ru-RU");
+      function notify(message){const box=el("toast");box.textContent=message;box.classList.add("show");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>box.classList.remove("show"),2800);}
+      function setConnection(kind,text){el("connectionDot").className="dot"+(kind?" "+kind:"");el("connectionText").textContent=text;}
+      function loginWidget(){
+        fetch("/api/telegram-config",{cache:"no-store"}).then((r)=>r.json()).then((config)=>{
+          const username=String(config.bot_username||"").replace(/^@/,"");
+          if(!username)throw new Error("Бот ещё не настроен для входа.");
+          const script=document.createElement("script");script.async=true;script.src="https://telegram.org/js/telegram-widget.js?22";
+          script.dataset.telegramLogin=username;script.dataset.size="large";script.dataset.userpic="false";script.dataset.onauth="onTelegramAuth(user)";
+          el("loginWidget").replaceChildren(script);el("gateStatus").textContent="Войди в Telegram — сайт проверит лицензию.";
+        }).catch((error)=>{el("gateStatus").textContent=error.message||"Не удалось загрузить вход Telegram.";});
+      }
+      function clearLogin(){state.auth=null;state.data=null;sessionStorage.removeItem(AUTH_KEY);el("appScreen").classList.add("hidden");el("gate").classList.remove("hidden");el("payCard").classList.add("hidden");el("loginWidget").classList.remove("hidden");loginWidget();}
+      window.onTelegramAuth=function(user){state.auth=user;sessionStorage.setItem(AUTH_KEY,JSON.stringify(user));el("loginWidget").classList.add("hidden");el("gateStatus").textContent="Проверяем аккаунт…";checkAccess();};
+      function authFresh(){return !!(state.auth&&Number(state.auth.auth_date)>0&&Date.now()/1000-Number(state.auth.auth_date)<840);}
+      async function request(path,method,body){
+        if(!state.auth||!authFresh())throw new Error("Срок входа истёк. Войдите через Telegram ещё раз.");
+        const headers={"X-Telegram-Login-Data":JSON.stringify(state.auth)};if(method==="POST")headers["Content-Type"]="application/json";
+        const response=await fetch(path,{method:method||"GET",headers,body:method==="POST"?JSON.stringify(body||{}):undefined,cache:"no-store",credentials:"same-origin"});
+        let result={};try{result=await response.json();}catch(_e){}
+        if(!response.ok){if(response.status===401)clearLogin();throw new Error(result.error||"Не удалось выполнить запрос.");}return result;
+      }
+      function paymentStatusText(access){
+        if(new URLSearchParams(location.search).has("payment"))return "Платёж отправлен. Доступ откроется после проверки оплаты администратором.";
+        if(access.order_status==="pending_review"||access.order_status==="awaiting_receipt")return "Платёж ожидает проверки. Нажми «Проверить доступ» после подтверждения.";
+        if(access.order_status==="awaiting_payment")return "Заказ уже создан. Выбери способ оплаты, чтобы продолжить.";
+        return "После оплаты доступ откроется, когда платёж подтвердит администратор.";
+      }
+      async function checkAccess(){
+        if(!state.auth){loginWidget();return;}
+        el("gateStatus").textContent="Проверяем доступ…";
+        try{
+          const access=await request("/api/aviator-access","GET");
+          if(access.has_access){el("gate").classList.add("hidden");el("payCard").classList.add("hidden");el("appScreen").classList.remove("hidden");setConnection("on","Лицензия активна");if(access.owner)notify("Доступ владельца · бесплатно");load();return;}
+          el("appScreen").classList.add("hidden");el("gate").classList.remove("hidden");el("loginWidget").classList.add("hidden");el("payCard").classList.remove("hidden");
+          const name=state.auth.username?"@"+state.auth.username:String(state.auth.first_name||"");el("accountName").textContent=name?"Аккаунт: "+name:"Аккаунт Telegram подтверждён";
+          el("paymentStatus").textContent=paymentStatusText(access);el("gateStatus").textContent="Для этого аккаунта доступ пока не активирован.";
+        }catch(error){
+          if(!state.auth||!authFresh()){if(state.auth)clearLogin();el("gateStatus").textContent="Срок входа истёк. Войди через Telegram ещё раз.";return;}
+          el("gateStatus").textContent=error.message||"Не удалось проверить доступ.";
+        }
+      }
+      async function beginPayment(method){
+        const card=el("payCardButton"),wallet=el("payWalletButton");card.disabled=true;wallet.disabled=true;el("paymentStatus").textContent="Создаём заказ…";
+        try{const result=await request("/api/aviator-order","POST",{method});if(result.has_access){await checkAccess();return;}if(result.payment_url){location.assign(result.payment_url);return;}el("paymentStatus").textContent=result.message||"Платёж ожидает проверки. Проверь доступ позже.";}
+        catch(error){el("paymentStatus").textContent=error.message||"Не удалось создать заказ.";}
+        finally{card.disabled=false;wallet.disabled=false;}
+      }
+      el("payCardButton").addEventListener("click",()=>beginPayment("card"));el("payWalletButton").addEventListener("click",()=>beginPayment("wallet"));
+      el("checkAccessButton").addEventListener("click",checkAccess);el("changeAccountButton").addEventListener("click",clearLogin);
+      function targetValue(){let value=Number(el("target").value);if(!Number.isFinite(value))value=1.5;return Math.min(1000,Math.max(1.01,value));}
+      function survivalAtHundredth(k){if(k>100000)return 0;return 98.01/k;}
+      function crashRisk(round,target){const targetStep=Math.floor(target*100)+1;if(round.status==="running"){const current=Number(round.multiplier||1);if(target<=current)return {value:0,past:true};const currentStep=Math.floor(current*100)+1;const survived=survivalAtHundredth(currentStep);if(!survived)return {value:1,past:false};return {value:Math.min(1,Math.max(0,1-survivalAtHundredth(targetStep)/survived)),past:false};}return {value:Math.min(1,Math.max(0,1-survivalAtHundredth(targetStep))),past:false};}
+      function riskLabel(p){if(p<.10)return "Низкий риск";if(p<.25)return "Умеренный риск";if(p<.50)return "Повышенный риск";return "Высокий риск";}
+      function updateRisk(){if(!state.data||!state.data.round)return;const round=state.data.round,target=targetValue(),risk=crashRisk(round,target),p=risk.value;el("riskPercent").textContent=Math.round(p*100)+"%";el("riskLabel").textContent=risk.past?"Цель пройдена":riskLabel(p);el("riskBar").style.width=(p*100)+"%";if(risk.past)el("riskCaption").textContent="Текущий коэффициент уже выше цели. Если ставка активна, можно вывести её сейчас.";else if(round.status==="running")el("riskCaption").textContent="Шанс краша до "+target.toFixed(2)+"x, если продолжать с текущих "+Number(round.multiplier||1).toFixed(2)+"x.";else el("riskCaption").textContent="Шанс краша до "+target.toFixed(2)+"x в следующем полёте.";const amount=state.data.my_bet&&state.data.my_bet.status==="active"?Number(state.data.my_bet.bet_amount||0):0;el("targetPayout").textContent=amount?fmt(Math.floor(amount*target))+" PTS":"—";}
+      function render(){const data=state.data;if(!data)return;const round=data.round||{},bet=data.my_bet||null,status=round.status||"unknown",multiplier=Number(round.multiplier||1),active=!!(bet&&bet.status==="active");setConnection(status==="running"?"on":status==="waiting"?"wait":"on",status==="running"?"Синхронизировано":status==="waiting"?"Приём ставок":"На связи");el("roundId").textContent=String(round.round_id||"—").slice(0,8);const mult=el("multiplier");mult.textContent=(status==="crashed"?Number(round.crash_multiplier||multiplier):multiplier).toFixed(2)+"x";mult.classList.toggle("live",status==="running");if(status==="waiting")el("roundStatus").textContent="Приём ставок · "+Number(round.betting_closes_in||0)+" сек";else if(status==="running")el("roundStatus").textContent="Самолёт в полёте";else if(status==="crashed")el("roundStatus").textContent="Раунд завершён · краш "+Number(round.crash_multiplier||1).toFixed(2)+"x";else el("roundStatus").textContent="Ждём следующий раунд";el("balance").textContent=fmt(data.balance)+" PTS";el("players").textContent=fmt(round.participants||0);el("betAmount").textContent=bet?fmt(bet.bet_amount)+" PTS":"—";if(active)el("betStatus").textContent="Ставка активна";else if(bet&&bet.status==="cashed_out")el("betStatus").textContent="Выведено · "+Number(bet.cashout_multiplier||1).toFixed(2)+"x";else if(bet&&bet.status==="lost")el("betStatus").textContent="Раунд завершился до вывода";else el("betStatus").textContent="Нет активной ставки";const canCash=active&&status==="running"&&!state.busy,cash=el("cashout");cash.disabled=!canCash;cash.textContent=state.busy?"ОТПРАВЛЯЕМ…":canCash?"ЗАБРАТЬ СЕЙЧАС · "+multiplier.toFixed(2)+"x":"ЗАБРАТЬ ВЫИГРЫШ СЕЙЧАС";el("cashoutNote").textContent=active&&status==="running"?"Нажатие зафиксирует текущий коэффициент на сервере бота.":"Кнопка вывода активна, когда у тебя есть ставка в текущем раунде.";const target=targetValue(),targetReached=active&&status==="running"&&multiplier>=target;el("signal").classList.toggle("show",targetReached);if(targetReached&&state.lastSignalRound!==round.round_id){state.lastSignalRound=round.round_id;notify("Цель достигнута: "+target.toFixed(2)+"x · можно выводить");}const history=(data.history||[]).map((item)=>{const value=Number(item.crash_multiplier||1),kind=value<1.5?"low":value<2?"mid":"high";return '<span class="chip '+kind+'">'+value.toFixed(2)+'x</span>';}).join("");el("history").innerHTML=history||'<span class="loading">Пока нет завершённых раундов.</span>';updateRisk();}
+      async function api(path,method,body){return request(path,method,body);}
+      async function load(){if(state.loading||document.hidden||!state.auth)return;if(!state.auth||!authFresh()){if(state.auth)clearLogin();el("gateStatus").textContent="Срок входа истёк. Войди через Telegram ещё раз.";return;}state.loading=true;try{state.data=await api("/api/aviator-state","GET");render();}catch(error){if(!authFresh()){clearLogin();el("gateStatus").textContent="Срок входа истёк. Войди через Telegram ещё раз.";}else{el("roundStatus").textContent=error.message||"Нет связи с ботом.";el("roundStatus").classList.add("error");}}finally{state.loading=false;clearTimeout(state.timer);if(!state.auth)return;const round=state.data&&state.data.round,active=state.data&&state.data.my_bet&&state.data.my_bet.status==="active";state.timer=setTimeout(load,round&&round.status==="running"&&active?750:round&&round.status==="running"?1300:2000);}}
+      async function cashout(){if(state.busy||!state.data||!state.data.my_bet||state.data.my_bet.status!=="active")return;state.busy=true;render();try{const result=await api("/api/aviator-cashout","POST",{});notify("Вывод: +"+fmt(result.payout)+" PTS · "+Number(result.multiplier||1).toFixed(2)+"x");state.data=await api("/api/aviator-state","GET");}catch(error){notify(error.message||"Не удалось вывести ставку.");try{state.data=await api("/api/aviator-state","GET");}catch(_e){}}finally{state.busy=false;if(state.auth)render();}}
+      el("target").addEventListener("input",function(){document.querySelectorAll(".preset").forEach((button)=>button.classList.toggle("active",Number(button.dataset.target)===targetValue()));updateRisk();if(state.data)render();});document.querySelectorAll(".preset").forEach((button)=>button.addEventListener("click",function(){el("target").value=button.dataset.target;document.querySelectorAll(".preset").forEach((item)=>item.classList.toggle("active",item===button));if(state.data)render();}));el("cashout").addEventListener("click",cashout);document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.auth){clearTimeout(state.timer);load();}});
+      if(state.auth&&authFresh())checkAccess();else if(state.auth)clearLogin();else loginWidget();
+    })();
+  </script>
+</body>
+</html>
